@@ -230,3 +230,140 @@ void loop() {
 4. Clique no botão **Play (▶)** para rodar a simulação.
 5. Para simular a fuga, altere a variável `ssid` para `"REDE_INEXISTENTE"`.
 
+--------------------------------------------------------------------------------------------------------------
+CÓDIGO NOVO COM A NTFY AJUSTADA E A FUNÇÃO DE RESETAR A WIFI PARA TESTES
+
+```cpp
+#include <WiFi.h>
+#include <WiFiManager.h>
+#include <Preferences.h>
+#include <HTTPClient.h>
+#include <BLEDevice.h>
+#include <BLEServer.h>
+#include <BLEUtils.h>
+#include <BLEAdvertising.h>
+
+// Instância para memória não volátil (NVS)
+Preferences preferences;
+
+// Configurações do Ntfy.sh (tópico padronizado)
+const char* ntfyServer = "https://ntfy.sh/gato_rastreador_alerta_123";
+
+// Limite de falhas consecutivas antes de disparar o alerta crítico
+const int MAX_FAILURES = 3;
+int consecutiveFailures = 0;
+
+// Flag para controle do BLE
+bool bleActive = false;
+BLEAdvertising *pAdvertising = nullptr;
+
+WiFiManager wifiManager; // Instância do WiFiManager
+
+void setup() {
+  Serial.begin(115200);
+  delay(1000);
+
+  // Limpeza de credenciais (Ativo para testes na bancada. Comente para uso em campo)
+  wifiManager.resetSettings(); 
+
+  Serial.println("\n[INIT] Iniciando Rastreador IoT - Prova de Conceito (Bancada)");
+
+  // Inicializa a memória NVS
+  preferences.begin("tracker", false);
+  consecutiveFailures = preferences.getInt("failures", 0);
+  Serial.printf("[NVS] Falhas anteriores recuperadas: %d\n", consecutiveFailures);
+
+  // Inicialização do WiFiManager (Portal Cativo)
+  WiFiManager wm;
+  
+  Serial.println("[WIFI] Conectando à rede Wi-Fi via WiFiManager...");
+  bool res = wm.autoConnect("GatoRastreador_Config", "12345678");
+
+  if (!res) {
+    Serial.println("[WIFI] Falha na conexão ou tempo esgotado. Reiniciando modo offline/bancada...");
+  } else {
+    Serial.println("[WIFI] Conectado com sucesso à rede Wi-Fi!");
+  }
+}
+
+void loop() {
+  // Verifica o estado da conexão Wi-Fi (Zona Segura)
+  if (WiFi.status() == WL_CONNECTED) {
+    Serial.println("[ZONA SEGURA] Dispositivo dentro do alcance da rede Wi-Fi doméstica.");
+    
+    // Se havia falhas acumuladas e reconectou, reseta o contador na NVS
+    if (consecutiveFailures > 0) {
+      consecutiveFailures = 0;
+      preferences.putInt("failures", consecutiveFailures);
+      Serial.println("[NVS] Contador de falhas zerado após reconexão.");
+    }
+
+    // Desativa o BLE se estiver rodando, pois o animal/dispositivo está seguro
+    if (bleActive) {
+      stopBLEBeacon();
+    }
+
+    delay(10000); // Verifica a cada 10 segundos em bancada
+  } 
+  else {
+    // Perdeu a conexão com a zona segura (Simulação de Fuga / Saída de Alcance)
+    consecutiveFailures++;
+    preferences.putInt("failures", consecutiveFailures);
+    Serial.printf("[ALERTA] Falha de conexão detectada! Contador consecutivo: %d/%d\n", consecutiveFailures, MAX_FAILURES);
+
+    // Se atingir o limite de falhas, dispara notificação e liga o BLE de busca
+    if (consecutiveFailures >= MAX_FAILURES) {
+      sendNtfyAlert("Alerta! Possível fuga detectada: Conexão com a zona segura perdida em Manaus.");
+      startBLEBeacon();
+    }
+
+    delay(5000); // Tenta verificar novamente em 5 segundos
+  }
+}
+
+// Função para enviar notificação HTTP ao Ntfy.sh
+void sendNtfyAlert(String message) {
+  if (WiFi.status() == WL_CONNECTED) {
+    HTTPClient http;
+    http.begin(ntfyServer);
+    http.addHeader("Content-Type", "text/plain");
+    http.addHeader("Title", "SOS Gato Rastreador");
+    
+    int httpResponseCode = http.POST(message);
+    if (httpResponseCode > 0) {
+      Serial.printf("[HTTP] Alerta enviado com sucesso. Código: %d\n", httpResponseCode);
+    } else {
+      Serial.printf("[HTTP] Erro ao enviar alerta. Código: %d\n", httpResponseCode);
+    }
+    http.end();
+  } else {
+    Serial.println("[HTTP] Impossível enviar alerta: Sem conexão Wi-Fi ativa.");
+  }
+}
+
+// Inicializa a transmissão Bluetooth Low Energy para busca aproximada
+void startBLEBeacon() {
+  if (!bleActive) {
+    Serial.println("[BLE] Iniciando beacon de busca aproximada...");
+    BLEDevice::init("GatoRastreador_SOS");
+    BLEServer *pServer = BLEDevice::createServer();
+    pAdvertising = BLEDevice::getAdvertising();
+    pAdvertising->start();
+    bleActive = true;
+    Serial.println("[BLE] Beacon ativado ativamente no ar.");
+  }
+}
+
+// Desativa o BLE para economizar recursos quando seguro
+void stopBLEBeacon() {
+  if (bleActive && pAdvertising != nullptr) {
+    Serial.println("[BLE] Desativando beacon BLE (zona segura restaurada).");
+    pAdvertising->stop();
+    BLEDevice::deinit(true);
+    bleActive = false;
+  }
+}
+```
+
+
+
