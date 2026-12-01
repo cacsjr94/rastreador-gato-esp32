@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "author": "carlos júnior",
+  "editor": "wokwi",
+  "parts": [
+    { 
+      "type": "board-esp32-devkit-c-v4", 
+      "id": "esp", 
+      "top": 0, 
+      "left": 0, 
+      "attrs": { "partitions": "huge_app" } 
+    },
+    {
+      "type": "wokwi-buzzer",
+      "id": "bz1",
+      "top": -93.6,
+      "left": 40.2,
+      "attrs": { "volume": "1.0" }
+    },
+    { 
+      "type": "wokwi-led", 
+      "id": "led1", 
+      "top": -61.2, 
+      "left": -121, 
+      "attrs": { "color": "red" } 
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r1",
+      "top": 42.35,
+      "left": -182.4,
+      "attrs": { "value": "1000" }
+    }
+  ],
+  "connections": [
+    [ "esp:TX", "$serialMonitor:RX", "", [] ],
+    [ "esp:RX", "$serialMonitor:TX", "", [] ],
+    [ "bz1:2", "esp:4", "yellow", [ "v0" ] ],
+    [ "esp:GND.2", "bz1:1", "cyan", [ "v0" ] ],
+    [ "esp:5", "r1:1", "blue", [ "h0" ] ],
+    [ "r1:2", "led1:A", "red", [ "v0" ] ],
+    [ "led1:C", "esp:GND.3", "limegreen", [ "h0" ] ]
+  ],
+  "dependencies": {}
+}

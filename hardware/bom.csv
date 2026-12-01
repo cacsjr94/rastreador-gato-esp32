@@ -1,0 +1,6 @@
+Nº,Descrição,Valor unitário (R$),Quantidade,Valor total (R$),Status
+1,Placa microcontroladora ESP32 Dev Module,45.00,1,45.00,Em uso (Bancada)
+2,Bateria LiPo 3.7V 400mAh + carregador TP4056,35.00,1,35.00,Etapa futura
+3,Filamento PLA para invólucro 3D da coleira,15.00,1,15.00,Etapa futura
+-,Subtotal já disponível (bancada),-, -,45.00,-
+-,Total geral estimado (com etapa futura),-, -,95.00,-

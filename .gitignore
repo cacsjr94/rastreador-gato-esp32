@@ -1,0 +1,29 @@
+# Arduino / ESP32
+*.bin
+*.elf
+*.map
+build/
+*.hex
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+.pytest_cache/
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# IDE
+.vscode/
+.idea/
+*.code-workspace
+
+# Logs / temporários
+*.log
+*.tmp
