@@ -1,4 +1,4 @@
-# Arduino / ESP32
+﻿# Arduino / ESP32
 *.bin
 *.elf
 *.map
@@ -27,3 +27,8 @@ desktop.ini
 # Logs / temporários
 *.log
 *.tmp
+
+# Backups / exports locais
+*_backup*.docx
+*_backup*.pdf
+~$*.docx
